@@ -116,10 +116,11 @@
 <div id="login"><div class="box">
   <h1>White Bay Villas</h1><p>Past Guest Call Console — sign in</p>
   <form id="loginForm">
-    <label>Email</label><input id="email" type="email" autocomplete="username" required>
+    <div id="emailRow" style="display:none"><label>Email</label><input id="email" type="email" autocomplete="username"></div>
     <label>Password</label><input id="password" type="password" autocomplete="current-password" required>
     <button type="submit" id="loginBtn">Sign in</button>
     <div id="loginErr"></div>
+    <a href="#" id="emailToggle" style="display:block;margin-top:14px;font-size:12.5px;color:#6f8794;text-align:center;text-decoration:underline">Sign in with email instead</a>
   </form>
 </div></div>
 
@@ -438,10 +439,17 @@ async function showApp(){
     call('f_pg_refresh',{}).then(()=>loadBuckets()).catch(()=>{});
   }catch(e){document.getElementById('list').innerHTML='<div class="empty">Could not load: '+esc(e.message)+'</div>';}
 }
+const VIEWER_EMAIL="outbound-viewer@bofilltech.com"; // shared viewer login (non-secret); the typed password is the shared passphrase
+document.getElementById("emailToggle").addEventListener("click",e=>{
+  e.preventDefault();const row=document.getElementById("emailRow"),show=row.style.display==="none";
+  row.style.display=show?"block":"none";document.getElementById("email").required=show;
+  e.target.textContent=show?"Use the shared password instead":"Sign in with email instead";
+  (show?document.getElementById("email"):document.getElementById("password")).focus();
+});
 document.getElementById("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const b=document.getElementById("loginBtn"),er=document.getElementById("loginErr");
   er.textContent="";b.textContent="Signing in…";b.disabled=true;
-  try{await signIn(document.getElementById("email").value.trim(),document.getElementById("password").value);showApp();}
+  try{const useEmail=document.getElementById("emailRow").style.display!=="none";await signIn(useEmail?document.getElementById("email").value.trim():VIEWER_EMAIL,document.getElementById("password").value);showApp();}
   catch(ex){er.textContent=ex.message;}finally{b.textContent="Sign in";b.disabled=false;}
 });
 (async()=>{if(session()){try{await call('f_pg_stats',{});showApp();}catch(e){clearSession();}}})();
